@@ -6,6 +6,7 @@
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
 #include "AbilitySystemInterface.h"
+#include "GameplayTagContainer.h"
 #include "MULTIJUGADORCharacter.generated.h"
 
 class USpringArmComponent;
@@ -117,5 +118,46 @@ public:
 
 	/** Returns FollowCamera subobject **/
 	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
+
+public:
+
+	UFUNCTION(BlueprintCallable, Category = "GAS | Tags")
+	void StartSprinting();
+
+	UFUNCTION(BlueprintCallable, Category = "GAS | Tags")
+	void StopSprinting();
+
+	UFUNCTION(BlueprintCallable, Category = "GAS | Tags")
+	void ToggleStun(bool bIsStunned);
+
+	UFUNCTION(BlueprintCallable, Category = "GAS | Tags")
+	bool HasStateTag(FGameplayTag TagToCheck) const;
+
+protected:
+
+	void ToggleStunDebug();
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetSprint(bool bSprint);
+
+	UFUNCTION(Server, Reliable)
+	void ServerToggleStun(bool bIsStunned);
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly,
+		Category = "GAS | Tags")
+	FGameplayTag SprintingTag;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly,
+		Category = "GAS | Tags")
+	FGameplayTag StunnedTag;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly,
+		Category = "Movement")
+	float WalkSpeed = 500.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly,
+		Category = "Movement")
+	float SprintSpeed = 900.f;
+
 };
 

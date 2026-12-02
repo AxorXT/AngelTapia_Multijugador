@@ -13,6 +13,8 @@
 #include "MULTIJUGADOR.h"
 #include "AbilitySystemComponent.h"
 #include "OnlineMyAttributeSet.h"
+#include "GameplayTagsManager.h"
+#include "InputCoreTypes.h"
 
 AMULTIJUGADORCharacter::AMULTIJUGADORCharacter()
 {
@@ -67,6 +69,18 @@ AMULTIJUGADORCharacter::AMULTIJUGADORCharacter()
 
 void AMULTIJUGADORCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
+	PlayerInputComponent->BindKey(
+		EKeys::LeftShift, IE_Pressed,
+		this, &AMULTIJUGADORCharacter::StartSprinting);
+
+	PlayerInputComponent->BindKey(
+		EKeys::LeftShift, IE_Released,
+		this, &AMULTIJUGADORCharacter::StopSprinting);
+
+	PlayerInputComponent->BindKey(
+		EKeys::T, IE_Pressed,
+		this, &AMULTIJUGADORCharacter::ToggleStunDebug);
+
 	// Set up action bindings
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent)) {
 		
@@ -163,6 +177,12 @@ void AMULTIJUGADORCharacter::BeginPlay()
 		AbilitySystemComponent->InitAbilityActorInfo(
 			this, this);
 	}
+
+	SprintingTag = FGameplayTag::RequestGameplayTag(
+		FName("State.Movement.Sprinting"));
+
+	StunnedTag = FGameplayTag::RequestGameplayTag(
+		FName("State.Debuff.Stunned"));
 }
 
 void AMULTIJUGADORCharacter::PossessedBy(
@@ -187,3 +207,127 @@ void AMULTIJUGADORCharacter::OnRep_Controller()
 			this, this);
 	}
 }
+
+
+bool AMULTIJUGADORCharacter::HasStateTag(
+	FGameplayTag TagToCheck) const
+{
+	return AbilitySystemComponent &&
+		AbilitySystemComponent->HasMatchingGameplayTag(
+			TagToCheck);
+}
+
+void AMULTIJUGADORCharacter::StartSprinting()
+{
+	if (!AbilitySystemComponent)
+		return;
+
+	if (HasStateTag(StunnedTag))
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("Sprint bloqueado: personaje aturdido"));
+		return;
+	}
+
+	if (!HasAuthority())
+	{
+		GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+		ServerSetSprint(true);
+		return;
+	}
+
+	if (!HasStateTag(SprintingTag))
+	{
+		AbilitySystemComponent->AddLooseGameplayTag(
+			SprintingTag, 1,
+			EGameplayTagReplicationState::TagOnly);
+	}
+
+	GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+
+	UE_LOG(LogTemp, Warning, TEXT("Sprint activado"));
+}
+
+void AMULTIJUGADORCharacter::StopSprinting()
+{
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	if (!HasAuthority())
+	{
+		ServerSetSprint(false);
+		return;
+	}
+
+	if (HasStateTag(SprintingTag))
+	{
+		AbilitySystemComponent->RemoveLooseGameplayTag(
+			SprintingTag, 1,
+			EGameplayTagReplicationState::TagOnly);
+	}
+}
+
+void AMULTIJUGADORCharacter::ToggleStun(bool bIsStunned)
+{
+	if (!AbilitySystemComponent)
+		return;
+
+	if (!HasAuthority())
+	{
+		ServerToggleStun(bIsStunned);
+		return;
+	}
+
+	if (bIsStunned)
+	{
+		if (!HasStateTag(StunnedTag))
+		{
+			AbilitySystemComponent->AddLooseGameplayTag(
+				StunnedTag, 1,
+				EGameplayTagReplicationState::TagOnly);
+		}
+
+		StopSprinting();
+
+		UE_LOG(LogTemp, Warning,
+			TEXT("Personaje aturdido"));
+	}
+	else
+	{
+		if (HasStateTag(StunnedTag))
+		{
+			AbilitySystemComponent->RemoveLooseGameplayTag(
+				StunnedTag, 1,
+				EGameplayTagReplicationState::TagOnly);
+		}
+
+		UE_LOG(LogTemp, Warning,
+			TEXT("Aturdimiento eliminado"));
+	}
+}
+
+void AMULTIJUGADORCharacter::ToggleStunDebug()
+{
+	ToggleStun(!HasStateTag(StunnedTag));
+
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+void AMULTIJUGADORCharacter::ServerSetSprint_Implementation(
+	bool bSprint)
+{
+	if (bSprint)
+	{
+		StartSprinting();
+	}
+	else
+	{
+		StopSprinting();
+	}
+}
+
+void AMULTIJUGADORCharacter::ServerToggleStun_Implementation(
+	bool bIsStunned)
+{
+	ToggleStun(bIsStunned);
+}
+

@@ -22,6 +22,23 @@ public:
         const FGameplayEventData* TriggerEventData
     ) override;
 
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+        Category = "Damage")
+    TSubclassOf<class UGameplayEffect> DamageEffectClass;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+        Category = "Damage")
+    float MeleeDamage = 25.f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+        Category = "Damage")
+    float MeleeRange = 150.f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+        Category = "Damage")
+    float MeleeRadius = 45.f;
+
 protected:
 
     UPROPERTY(EditDefaultsOnly, Category="Animation")

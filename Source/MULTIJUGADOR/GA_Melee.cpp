@@ -4,6 +4,10 @@
 #include "AbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Engine/Engine.h"
+#include "AbilitySystemBlueprintLibrary.h"
+#include "GameplayEffect.h"
+#include "DrawDebugHelpers.h"
+#include "Engine/World.h"
 
 UGA_Melee::UGA_Melee()
 {
@@ -129,16 +133,92 @@ void UGA_Melee::OnMontageInterrupted()
 void UGA_Melee::OnEventReceived(
     FGameplayEventData Payload)
 {
-    UE_LOG(LogTemp, Warning,
-        TEXT("GA_Melee: Evento de impacto recibido"));
+    // El dano solo se aplica en el servidor
+    if (!HasAuthority(&CurrentActivationInfo))
+        return;
 
-    if (GEngine)
-    {
-        GEngine->AddOnScreenDebugMessage(
-            -1,
-            2.f,
-            FColor::Red,
-            TEXT("MELEE HIT EVENT")
+    AActor* AvatarActor =
+        GetAvatarActorFromActorInfo();
+
+    UAbilitySystemComponent* SourceASC =
+        GetAbilitySystemComponentFromActorInfo();
+
+    if (!AvatarActor || !SourceASC || !DamageEffectClass)
+        return;
+
+    // Posicion y direccion del ataque
+    FVector Start = AvatarActor->GetActorLocation();
+
+    FVector End = Start +
+        AvatarActor->GetActorForwardVector() * MeleeRange;
+
+    FHitResult HitResult;
+    FCollisionQueryParams QueryParams;
+    QueryParams.AddIgnoredActor(AvatarActor);
+
+    bool bHit = GetWorld()->SweepSingleByChannel(
+        HitResult,
+        Start,
+        End,
+        FQuat::Identity,
+        ECC_Visibility,
+        FCollisionShape::MakeSphere(MeleeRadius),
+        QueryParams
+    );
+
+    // Visualizar la deteccion
+    DrawDebugSphere(
+        GetWorld(),
+        bHit ? HitResult.Location : End,
+        MeleeRadius,
+        12,
+        bHit ? FColor::Green : FColor::Red,
+        false,
+        2.f
+    );
+
+    if (!bHit || !HitResult.GetActor())
+        return;
+
+    UAbilitySystemComponent* TargetASC =
+        UAbilitySystemBlueprintLibrary::
+        GetAbilitySystemComponent(HitResult.GetActor());
+
+    if (!TargetASC)
+        return;
+
+    // Crear el contexto del impacto
+    FGameplayEffectContextHandle Context =
+        SourceASC->MakeEffectContext();
+
+    Context.AddSourceObject(AvatarActor);
+    Context.AddHitResult(HitResult);
+    Context.AddOrigin(HitResult.ImpactPoint);
+
+    // Crear Gameplay Effect
+    FGameplayEffectSpecHandle Spec =
+        SourceASC->MakeOutgoingSpec(
+            DamageEffectClass,
+            GetAbilityLevel(),
+            Context
         );
-    }
+
+    if (!Spec.IsValid())
+        return;
+
+    Spec.Data->SetSetByCallerMagnitude(
+        FGameplayTag::RequestGameplayTag(
+            FName("Data.Damage")),
+        MeleeDamage
+    );
+
+    // Aplicar el dano
+    SourceASC->ApplyGameplayEffectSpecToTarget(
+        *Spec.Data.Get(),
+        TargetASC
+    );
+
+    UE_LOG(LogTemp, Warning,
+        TEXT("Melee: impacto contra %s"),
+        *GetNameSafe(HitResult.GetActor()));
 }

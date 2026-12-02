@@ -18,6 +18,11 @@ class UOnlineMyAttributeSet;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
+	FOnAttributeChangedSignature,
+	float, NewValue,
+	float, MaxValue);
+
 /**
  *  A simple player-controllable third person character
  *  Implements a controllable orbiting camera
@@ -133,6 +138,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GAS | Tags")
 	bool HasStateTag(FGameplayTag TagToCheck) const;
 
+	UPROPERTY(BlueprintAssignable, Category = "GAS | UI")
+	FOnAttributeChangedSignature OnHealthChanged;
+
+	UPROPERTY(BlueprintAssignable, Category = "GAS | UI")
+	FOnAttributeChangedSignature OnArmorChanged;
+
+	UFUNCTION(BlueprintCallable, Category = "GAS | UI")
+	void BroadcastInitialAttributes();
+
 protected:
 
 	void ToggleStunDebug();
@@ -189,5 +203,7 @@ protected:
 		Category = "Abilities")
 	TArray<TSubclassOf<class UGameplayAbility>>
 		DefaultAbilities;
+
+	void BindAttributeCallbacks();
 };
 

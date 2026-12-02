@@ -199,6 +199,8 @@ void AMULTIJUGADORCharacter::BeginPlay()
 
 	StunnedTag = FGameplayTag::RequestGameplayTag(
 		FName("State.Debuff.Stunned"));
+
+	BindAttributeCallbacks();
 }
 
 void AMULTIJUGADORCharacter::PossessedBy(
@@ -467,4 +469,59 @@ void AMULTIJUGADORCharacter::DoMelee()
 
 	AbilitySystemComponent->TryActivateAbilitiesByTag(
 		FGameplayTagContainer(ActionMeleeTag));
+}
+
+
+void AMULTIJUGADORCharacter::BroadcastInitialAttributes()
+{
+	if (!AbilitySystemComponent)
+		return;
+
+	const float Health =
+		AbilitySystemComponent->GetNumericAttribute(
+			UOnlineMyAttributeSet::GetHealthAttribute());
+
+	const float MaxHealth =
+		AbilitySystemComponent->GetNumericAttribute(
+			UOnlineMyAttributeSet::GetMaxHealthAttribute());
+
+	const float Armor =
+		AbilitySystemComponent->GetNumericAttribute(
+			UOnlineMyAttributeSet::GetArmorAttribute());
+
+	OnHealthChanged.Broadcast(Health, MaxHealth);
+	OnArmorChanged.Broadcast(Armor, 100.f);
+}
+
+void AMULTIJUGADORCharacter::BindAttributeCallbacks()
+{
+	if (!AbilitySystemComponent)
+		return;
+
+	AbilitySystemComponent->
+		GetGameplayAttributeValueChangeDelegate(
+			UOnlineMyAttributeSet::GetHealthAttribute()
+		).AddWeakLambda(this,
+			[this](const FOnAttributeChangeData& Data)
+			{
+				BroadcastInitialAttributes();
+			});
+
+	AbilitySystemComponent->
+		GetGameplayAttributeValueChangeDelegate(
+			UOnlineMyAttributeSet::GetMaxHealthAttribute()
+		).AddWeakLambda(this,
+			[this](const FOnAttributeChangeData& Data)
+			{
+				BroadcastInitialAttributes();
+			});
+
+	AbilitySystemComponent->
+		GetGameplayAttributeValueChangeDelegate(
+			UOnlineMyAttributeSet::GetArmorAttribute()
+		).AddWeakLambda(this,
+			[this](const FOnAttributeChangeData& Data)
+			{
+				BroadcastInitialAttributes();
+			});
 }

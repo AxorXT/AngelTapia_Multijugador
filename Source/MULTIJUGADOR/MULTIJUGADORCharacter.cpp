@@ -15,6 +15,10 @@
 #include "OnlineMyAttributeSet.h"
 #include "GameplayTagsManager.h"
 #include "InputCoreTypes.h"
+#include "GameplayEffect.h"
+#include "AbilitySystemBlueprintLibrary.h"
+#include "DrawDebugHelpers.h"
+#include "Components/InputComponent.h"
 
 AMULTIJUGADORCharacter::AMULTIJUGADORCharacter()
 {
@@ -65,6 +69,9 @@ AMULTIJUGADORCharacter::AMULTIJUGADORCharacter()
 	AttributeSet =
 		CreateDefaultSubobject<UOnlineMyAttributeSet>(
 			TEXT("AttributeSet"));
+
+	GetCapsuleComponent()->SetCollisionResponseToChannel(
+		ECC_Visibility, ECR_Block);
 }
 
 void AMULTIJUGADORCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -80,6 +87,10 @@ void AMULTIJUGADORCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 	PlayerInputComponent->BindKey(
 		EKeys::T, IE_Pressed,
 		this, &AMULTIJUGADORCharacter::ToggleStunDebug);
+	
+	PlayerInputComponent->BindKey(
+		EKeys::LeftMouseButton, IE_Pressed,
+		this, &AMULTIJUGADORCharacter::Fire);
 
 	// Set up action bindings
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent)) {
@@ -331,3 +342,99 @@ void AMULTIJUGADORCharacter::ServerToggleStun_Implementation(
 	ToggleStun(bIsStunned);
 }
 
+void AMULTIJUGADORCharacter::Fire()
+{
+	if (!HasAuthority())
+	{
+		ServerFire();
+		return;
+	}
+
+	if (!AbilitySystemComponent || !DamageEffect)
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("Falta configurar DamageEffect"));
+		return;
+	}
+
+	// Origen y direccion del disparo
+	FVector Start = GetPawnViewLocation();
+
+	FVector Direction = GetBaseAimRotation().Vector();
+
+	FVector End = Start + Direction * FireRange;
+
+	FHitResult Hit;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(this);
+
+	bool bHit = GetWorld()->LineTraceSingleByChannel(
+		Hit,
+		Start,
+		End,
+		ECC_Visibility,
+		Params
+	);
+
+	// Mostrar el disparo
+	DrawDebugLine(
+		GetWorld(),
+		Start,
+		bHit ? Hit.ImpactPoint : End,
+		bHit ? FColor::Green : FColor::Red,
+		false,
+		2.f,
+		0,
+		2.f
+	);
+
+	if (!bHit || !Hit.GetActor())
+		return;
+
+	// Obtener el ASC del objetivo
+	UAbilitySystemComponent* TargetASC =
+		UAbilitySystemBlueprintLibrary::
+		GetAbilitySystemComponent(Hit.GetActor());
+
+	if (!TargetASC)
+		return;
+
+	// Crear el contexto del Gameplay Effect
+	FGameplayEffectContextHandle Context =
+		AbilitySystemComponent->MakeEffectContext();
+
+	Context.AddSourceObject(this);
+	Context.AddHitResult(Hit);
+
+	// Crear el Gameplay Effect Spec
+	FGameplayEffectSpecHandle Spec =
+		AbilitySystemComponent->MakeOutgoingSpec(
+			DamageEffect, 1.f, Context);
+
+	if (!Spec.IsValid())
+		return;
+
+	// Asignar la magnitud del dano
+	FGameplayTag DamageTag =
+		FGameplayTag::RequestGameplayTag(
+			FName("Data.Damage"));
+
+	Spec.Data->SetSetByCallerMagnitude(
+		DamageTag, -BaseDamage);
+
+	// Aplicar el efecto al otro jugador
+	AbilitySystemComponent->
+		ApplyGameplayEffectSpecToTarget(
+			*Spec.Data.Get(), TargetASC);
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("Dano aplicado: %f a %s"),
+		BaseDamage,
+		*GetNameSafe(Hit.GetActor()));
+}
+
+void AMULTIJUGADORCharacter::
+ServerFire_Implementation()
+{
+	Fire();
+}

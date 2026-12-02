@@ -24,6 +24,10 @@ public:
         TArray<FLifetimeProperty>& OutLifetimeProps
     ) const override;
 
+    virtual void PostGameplayEffectExecute(
+        const FGameplayEffectModCallbackData& Data
+    ) override;
+
     // Vida actual
     UPROPERTY(BlueprintReadOnly, Category = "Attributes | Health",
         ReplicatedUsing = OnRep_Health)

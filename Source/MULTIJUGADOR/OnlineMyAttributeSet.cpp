@@ -1,6 +1,6 @@
-
 #include "OnlineMyAttributeSet.h"
 #include "Net/UnrealNetwork.h"
+#include "GameplayEffectExtension.h"
 
 UOnlineMyAttributeSet::UOnlineMyAttributeSet()
 {
@@ -55,4 +55,17 @@ void UOnlineMyAttributeSet::OnRep_Stamina(
 {
     GAMEPLAYATTRIBUTE_REPNOTIFY(
         UOnlineMyAttributeSet, Stamina, OldStamina);
+}
+
+void UOnlineMyAttributeSet::PostGameplayEffectExecute(
+    const FGameplayEffectModCallbackData& Data)
+{
+    Super::PostGameplayEffectExecute(Data);
+
+    if (Data.EvaluatedData.Attribute ==
+        GetHealthAttribute())
+    {
+        SetHealth(FMath::Clamp(
+            GetHealth(), 0.f, GetMaxHealth()));
+    }
 }

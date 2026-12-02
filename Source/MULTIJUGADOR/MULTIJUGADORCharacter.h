@@ -159,5 +159,27 @@ protected:
 		Category = "Movement")
 	float SprintSpeed = 900.f;
 
+
+public:
+
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	void Fire();
+
+protected:
+
+	UFUNCTION(Server, Reliable)
+	void ServerFire();
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Combat")
+	TSubclassOf<class UGameplayEffect> DamageEffect;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Combat")
+	float BaseDamage = 20.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Combat")
+	float FireRange = 3000.f;
 };
 

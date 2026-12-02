@@ -165,6 +165,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat")
 	void Fire();
 
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	void DoMelee();
+
 protected:
 
 	UFUNCTION(Server, Reliable)

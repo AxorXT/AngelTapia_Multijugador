@@ -93,6 +93,10 @@ void AMULTIJUGADORCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 		EKeys::LeftMouseButton, IE_Pressed,
 		this, &AMULTIJUGADORCharacter::Fire);
 
+	PlayerInputComponent->BindKey(
+		EKeys::F, IE_Pressed,
+		this, &AMULTIJUGADORCharacter::DoMelee);
+
 	// Set up action bindings
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent)) {
 		
@@ -446,4 +450,21 @@ void AMULTIJUGADORCharacter::
 ServerFire_Implementation()
 {
 	Fire();
+}
+
+
+void AMULTIJUGADORCharacter::DoMelee()
+{
+	if (!AbilitySystemComponent)
+		return;
+
+	if (HasStateTag(StunnedTag))
+		return;
+
+	FGameplayTag ActionMeleeTag =
+		FGameplayTag::RequestGameplayTag(
+			FName("Ability.Action.Melee"));
+
+	AbilitySystemComponent->TryActivateAbilitiesByTag(
+		FGameplayTagContainer(ActionMeleeTag));
 }

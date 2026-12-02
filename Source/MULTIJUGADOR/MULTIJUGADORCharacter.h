@@ -181,5 +181,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
 		Category = "Combat")
 	float FireRange = 3000.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Abilities")
+	TArray<TSubclassOf<class UGameplayAbility>>
+		DefaultAbilities;
 };
 

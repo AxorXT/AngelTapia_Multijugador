@@ -7,6 +7,7 @@ UOnlineMyAttributeSet::UOnlineMyAttributeSet()
     InitHealth(100.f);
     InitMaxHealth(100.f);
     InitStamina(100.f);
+    InitArmor(5.f);
 }
 
 void UOnlineMyAttributeSet::GetLifetimeReplicatedProps(
@@ -31,6 +32,13 @@ void UOnlineMyAttributeSet::GetLifetimeReplicatedProps(
     DOREPLIFETIME_CONDITION_NOTIFY(
         UOnlineMyAttributeSet,
         Stamina,
+        COND_None,
+        REPNOTIFY_Always
+    );
+
+    DOREPLIFETIME_CONDITION_NOTIFY(
+        UOnlineMyAttributeSet,
+        Armor,
         COND_None,
         REPNOTIFY_Always
     );
@@ -68,4 +76,11 @@ void UOnlineMyAttributeSet::PostGameplayEffectExecute(
         SetHealth(FMath::Clamp(
             GetHealth(), 0.f, GetMaxHealth()));
     }
+}
+
+void UOnlineMyAttributeSet::OnRep_Armor(
+    const FGameplayAttributeData& OldArmor)
+{
+    GAMEPLAYATTRIBUTE_REPNOTIFY(
+        UOnlineMyAttributeSet, Armor, OldArmor);
 }

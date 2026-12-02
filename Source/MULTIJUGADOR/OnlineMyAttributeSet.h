@@ -49,6 +49,12 @@ public:
 
     ATTRIBUTE_ACCESSORS(UOnlineMyAttributeSet, Stamina)
 
+        UPROPERTY(BlueprintReadOnly, Category = "Attributes | Armor",
+            ReplicatedUsing = OnRep_Armor)
+    FGameplayAttributeData Armor;
+
+    ATTRIBUTE_ACCESSORS(UOnlineMyAttributeSet, Armor)
+
 protected:
 
     UFUNCTION()
@@ -65,4 +71,8 @@ protected:
     virtual void OnRep_Stamina(
         const FGameplayAttributeData& OldStamina
     );
+
+    UFUNCTION()
+    virtual void OnRep_Armor(
+        const FGameplayAttributeData& OldArmor);
 };

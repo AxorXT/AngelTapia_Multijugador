@@ -19,6 +19,7 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "DrawDebugHelpers.h"
 #include "Components/InputComponent.h"
+#include "Abilities/GameplayAbility.h"
 
 AMULTIJUGADORCharacter::AMULTIJUGADORCharacter()
 {
@@ -205,6 +206,24 @@ void AMULTIJUGADORCharacter::PossessedBy(
 	{
 		AbilitySystemComponent->InitAbilityActorInfo(
 			this, this);
+
+		if (HasAuthority())
+		{
+			for (TSubclassOf<UGameplayAbility> AbilityClass
+				: DefaultAbilities)
+			{
+				if (AbilityClass &&
+					!AbilitySystemComponent->
+					FindAbilitySpecFromClass(AbilityClass))
+				{
+					FGameplayAbilitySpec AbilitySpec(
+						AbilityClass, 1, INDEX_NONE, this);
+
+					AbilitySystemComponent->
+						GiveAbility(AbilitySpec);
+				}
+			}
+		}
 	}
 }
 
@@ -236,44 +255,34 @@ void AMULTIJUGADORCharacter::StartSprinting()
 	if (HasStateTag(StunnedTag))
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("Sprint bloqueado: personaje aturdido"));
+			TEXT("Sprint bloqueado por Stunned"));
 		return;
 	}
 
-	if (!HasAuthority())
-	{
-		GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
-		ServerSetSprint(true);
-		return;
-	}
+	FGameplayTag ActionSprintTag =
+		FGameplayTag::RequestGameplayTag(
+			FName("Ability.Action.Sprint"));
 
-	if (!HasStateTag(SprintingTag))
-	{
-		AbilitySystemComponent->AddLooseGameplayTag(
-			SprintingTag, 1,
-			EGameplayTagReplicationState::TagOnly);
-	}
-
-	GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
-
-	UE_LOG(LogTemp, Warning, TEXT("Sprint activado"));
+	AbilitySystemComponent->TryActivateAbilitiesByTag(
+		FGameplayTagContainer(ActionSprintTag));
 }
 
 void AMULTIJUGADORCharacter::StopSprinting()
 {
-	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	if (!AbilitySystemComponent)
+		return;
+
+	FGameplayTag ActionSprintTag =
+		FGameplayTag::RequestGameplayTag(
+			FName("Ability.Action.Sprint"));
+
+	FGameplayTagContainer SprintTags(ActionSprintTag);
+
+	AbilitySystemComponent->CancelAbilities(&SprintTags);
 
 	if (!HasAuthority())
 	{
 		ServerSetSprint(false);
-		return;
-	}
-
-	if (HasStateTag(SprintingTag))
-	{
-		AbilitySystemComponent->RemoveLooseGameplayTag(
-			SprintingTag, 1,
-			EGameplayTagReplicationState::TagOnly);
 	}
 }
 
@@ -420,7 +429,7 @@ void AMULTIJUGADORCharacter::Fire()
 			FName("Data.Damage"));
 
 	Spec.Data->SetSetByCallerMagnitude(
-		DamageTag, -BaseDamage);
+		DamageTag, BaseDamage);
 
 	// Aplicar el efecto al otro jugador
 	AbilitySystemComponent->

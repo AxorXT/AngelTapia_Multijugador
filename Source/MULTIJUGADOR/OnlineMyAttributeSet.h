@@ -24,16 +24,41 @@ public:
         TArray<FLifetimeProperty>& OutLifetimeProps
     ) const override;
 
-    UPROPERTY(BlueprintReadOnly, Category = "Attributes",
+    // Vida actual
+    UPROPERTY(BlueprintReadOnly, Category = "Attributes | Health",
         ReplicatedUsing = OnRep_Health)
     FGameplayAttributeData Health;
 
     ATTRIBUTE_ACCESSORS(UOnlineMyAttributeSet, Health)
+
+        // Vida maxima
+        UPROPERTY(BlueprintReadOnly, Category = "Attributes | Health",
+            ReplicatedUsing = OnRep_MaxHealth)
+    FGameplayAttributeData MaxHealth;
+
+    ATTRIBUTE_ACCESSORS(UOnlineMyAttributeSet, MaxHealth)
+
+        // Energia
+        UPROPERTY(BlueprintReadOnly, Category = "Attributes | Stamina",
+            ReplicatedUsing = OnRep_Stamina)
+    FGameplayAttributeData Stamina;
+
+    ATTRIBUTE_ACCESSORS(UOnlineMyAttributeSet, Stamina)
 
 protected:
 
     UFUNCTION()
     virtual void OnRep_Health(
         const FGameplayAttributeData& OldHealth
+    );
+
+    UFUNCTION()
+    virtual void OnRep_MaxHealth(
+        const FGameplayAttributeData& OldMaxHealth
+    );
+
+    UFUNCTION()
+    virtual void OnRep_Stamina(
+        const FGameplayAttributeData& OldStamina
     );
 };

@@ -1,9 +1,12 @@
+
 #include "OnlineMyAttributeSet.h"
 #include "Net/UnrealNetwork.h"
 
 UOnlineMyAttributeSet::UOnlineMyAttributeSet()
 {
     InitHealth(100.f);
+    InitMaxHealth(100.f);
+    InitStamina(100.f);
 }
 
 void UOnlineMyAttributeSet::GetLifetimeReplicatedProps(
@@ -17,14 +20,39 @@ void UOnlineMyAttributeSet::GetLifetimeReplicatedProps(
         COND_None,
         REPNOTIFY_Always
     );
+
+    DOREPLIFETIME_CONDITION_NOTIFY(
+        UOnlineMyAttributeSet,
+        MaxHealth,
+        COND_None,
+        REPNOTIFY_Always
+    );
+
+    DOREPLIFETIME_CONDITION_NOTIFY(
+        UOnlineMyAttributeSet,
+        Stamina,
+        COND_None,
+        REPNOTIFY_Always
+    );
 }
 
 void UOnlineMyAttributeSet::OnRep_Health(
     const FGameplayAttributeData& OldHealth)
 {
     GAMEPLAYATTRIBUTE_REPNOTIFY(
-        UOnlineMyAttributeSet,
-        Health,
-        OldHealth
-    );
+        UOnlineMyAttributeSet, Health, OldHealth);
+}
+
+void UOnlineMyAttributeSet::OnRep_MaxHealth(
+    const FGameplayAttributeData& OldMaxHealth)
+{
+    GAMEPLAYATTRIBUTE_REPNOTIFY(
+        UOnlineMyAttributeSet, MaxHealth, OldMaxHealth);
+}
+
+void UOnlineMyAttributeSet::OnRep_Stamina(
+    const FGameplayAttributeData& OldStamina)
+{
+    GAMEPLAYATTRIBUTE_REPNOTIFY(
+        UOnlineMyAttributeSet, Stamina, OldStamina);
 }

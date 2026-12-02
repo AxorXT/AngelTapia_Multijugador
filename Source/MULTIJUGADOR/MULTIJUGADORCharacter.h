@@ -5,12 +5,15 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
+#include "AbilitySystemInterface.h"
 #include "MULTIJUGADORCharacter.generated.h"
 
 class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
 struct FInputActionValue;
+class UAbilitySystemComponent;
+class UOnlineMyAttributeSet;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -19,7 +22,7 @@ DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
  *  Implements a controllable orbiting camera
  */
 UCLASS(abstract)
-class AMULTIJUGADORCharacter : public ACharacter
+class AMULTIJUGADORCharacter : public ACharacter, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 
@@ -30,7 +33,29 @@ class AMULTIJUGADORCharacter : public ACharacter
 	/** Follow camera */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	UCameraComponent* FollowCamera;
+
+public:
+
+	virtual UAbilitySystemComponent*
+		GetAbilitySystemComponent() const override;
 	
+protected:
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly,
+		Category = "GAS")
+	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly,
+		Category = "GAS")
+	TObjectPtr<UOnlineMyAttributeSet> AttributeSet;
+
+	virtual void BeginPlay() override;
+
+	virtual void PossessedBy(
+		AController* NewController) override;
+
+	virtual void OnRep_Controller() override;
+
 protected:
 
 	/** Jump Input Action */

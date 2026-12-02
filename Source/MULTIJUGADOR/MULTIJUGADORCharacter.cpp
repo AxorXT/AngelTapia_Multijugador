@@ -11,6 +11,8 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "MULTIJUGADOR.h"
+#include "AbilitySystemComponent.h"
+#include "OnlineMyAttributeSet.h"
 
 AMULTIJUGADORCharacter::AMULTIJUGADORCharacter()
 {
@@ -48,6 +50,19 @@ AMULTIJUGADORCharacter::AMULTIJUGADORCharacter()
 
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
+
+	AbilitySystemComponent =
+		CreateDefaultSubobject<UAbilitySystemComponent>(
+			TEXT("AbilitySystemComponent"));
+
+	AbilitySystemComponent->SetIsReplicated(true);
+
+	AbilitySystemComponent->SetReplicationMode(
+		EGameplayEffectReplicationMode::Mixed);
+
+	AttributeSet =
+		CreateDefaultSubobject<UOnlineMyAttributeSet>(
+			TEXT("AttributeSet"));
 }
 
 void AMULTIJUGADORCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -130,4 +145,45 @@ void AMULTIJUGADORCharacter::DoJumpEnd()
 {
 	// signal the character to stop jumping
 	StopJumping();
+}
+
+
+UAbilitySystemComponent*
+AMULTIJUGADORCharacter::GetAbilitySystemComponent() const
+{
+	return AbilitySystemComponent;
+}
+
+void AMULTIJUGADORCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (AbilitySystemComponent)
+	{
+		AbilitySystemComponent->InitAbilityActorInfo(
+			this, this);
+	}
+}
+
+void AMULTIJUGADORCharacter::PossessedBy(
+	AController* NewController)
+{
+	Super::PossessedBy(NewController);
+
+	if (AbilitySystemComponent)
+	{
+		AbilitySystemComponent->InitAbilityActorInfo(
+			this, this);
+	}
+}
+
+void AMULTIJUGADORCharacter::OnRep_Controller()
+{
+	Super::OnRep_Controller();
+
+	if (AbilitySystemComponent)
+	{
+		AbilitySystemComponent->InitAbilityActorInfo(
+			this, this);
+	}
 }

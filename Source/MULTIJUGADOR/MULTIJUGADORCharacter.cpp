@@ -20,6 +20,9 @@
 #include "DrawDebugHelpers.h"
 #include "Components/InputComponent.h"
 #include "Abilities/GameplayAbility.h"
+#include "GameFramework/GameModeBase.h"
+#include "TimerManager.h"
+#include "Components/SkeletalMeshComponent.h"
 
 AMULTIJUGADORCharacter::AMULTIJUGADORCharacter()
 {
@@ -255,6 +258,9 @@ bool AMULTIJUGADORCharacter::HasStateTag(
 
 void AMULTIJUGADORCharacter::StartSprinting()
 {
+	if (bIsDead)
+		return;
+
 	if (!AbilitySystemComponent)
 		return;
 
@@ -294,6 +300,9 @@ void AMULTIJUGADORCharacter::StopSprinting()
 
 void AMULTIJUGADORCharacter::ToggleStun(bool bIsStunned)
 {
+	if (bIsDead)
+		return;
+
 	if (!AbilitySystemComponent)
 		return;
 
@@ -359,6 +368,9 @@ void AMULTIJUGADORCharacter::ServerToggleStun_Implementation(
 
 void AMULTIJUGADORCharacter::Fire()
 {
+	if (bIsDead)
+		return;
+
 	if (!HasAuthority())
 	{
 		ServerFire();
@@ -457,6 +469,9 @@ ServerFire_Implementation()
 
 void AMULTIJUGADORCharacter::DoMelee()
 {
+	if (bIsDead)
+		return;
+
 	if (!AbilitySystemComponent)
 		return;
 
@@ -524,4 +539,97 @@ void AMULTIJUGADORCharacter::BindAttributeCallbacks()
 			{
 				BroadcastInitialAttributes();
 			});
+}
+
+void AMULTIJUGADORCharacter::HandleDeath()
+{
+	// Solo el servidor puede procesar la muerte
+	if (!HasAuthority() || bIsDead)
+		return;
+
+	bIsDead = true;
+
+	if (AbilitySystemComponent)
+	{
+		FGameplayTag DeadTag =
+			FGameplayTag::RequestGameplayTag(
+				FName("State.Status.Dead"));
+
+		AbilitySystemComponent->AddLooseGameplayTag(
+			DeadTag,
+			1,
+			EGameplayTagReplicationState::TagOnly
+		);
+
+		// Cancelar las habilidades activas
+		AbilitySystemComponent->CancelAllAbilities();
+	}
+
+	// Mostrar la muerte en todos los jugadores
+	Multicast_OnDeath();
+
+	// Iniciar temporizador de respawn
+	GetWorldTimerManager().SetTimer(
+		RespawnTimerHandle,
+		this,
+		&AMULTIJUGADORCharacter::RespawnPlayer,
+		RespawnDelay,
+		false
+	);
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("MUERTE: %s | Respawn en %.1f segundos"),
+		*GetName(), RespawnDelay);
+}
+
+
+void AMULTIJUGADORCharacter::Multicast_OnDeath_Implementation()
+{
+	bIsDead = true;
+
+	// Detener el movimiento
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->DisableMovement();
+
+	// Desactivar la colision de la capsula
+	GetCapsuleComponent()->SetCollisionEnabled(
+		ECollisionEnabled::NoCollision);
+
+	// Activar fisicas del personaje
+	GetMesh()->SetCollisionProfileName(
+		TEXT("Ragdoll"));
+
+	GetMesh()->SetSimulatePhysics(true);
+	GetMesh()->WakeAllRigidBodies();
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("Ragdoll activado: %s"),
+		*GetName());
+}
+
+
+void AMULTIJUGADORCharacter::RespawnPlayer()
+{
+	if (!HasAuthority())
+		return;
+
+	AController* SavedController = GetController();
+
+	AGameModeBase* GameMode =
+		GetWorld()->GetAuthGameMode();
+
+	if (!SavedController || !GameMode)
+		return;
+
+	// Desvincular el controlador
+	DetachFromControllerPendingDestroy();
+
+	// Eliminar el personaje muerto
+	Destroy();
+
+	// Crear un nuevo personaje
+	GameMode->RestartPlayer(SavedController);
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("RESPAWN: Jugador reaparecido"));
 }

@@ -182,6 +182,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat")
 	void DoMelee();
 
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	void HandleDeath();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_OnDeath();
+
 protected:
 
 	UFUNCTION(Server, Reliable)
@@ -205,5 +211,14 @@ protected:
 		DefaultAbilities;
 
 	void BindAttributeCallbacks();
+
+	void RespawnPlayer();
+
+	bool bIsDead = false;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Respawn")
+	float RespawnDelay = 5.f;
+
+	FTimerHandle RespawnTimerHandle;
 };
 

@@ -1,6 +1,7 @@
 #include "OnlineMyAttributeSet.h"
 #include "Net/UnrealNetwork.h"
 #include "GameplayEffectExtension.h"
+#include "MULTIJUGADORCharacter.h"
 
 UOnlineMyAttributeSet::UOnlineMyAttributeSet()
 {
@@ -70,11 +71,30 @@ void UOnlineMyAttributeSet::PostGameplayEffectExecute(
 {
     Super::PostGameplayEffectExecute(Data);
 
-    if (Data.EvaluatedData.Attribute ==
-        GetHealthAttribute())
+    if (Data.EvaluatedData.Attribute == GetHealthAttribute())
     {
+        // Limitar la vida entre 0 y MaxHealth
         SetHealth(FMath::Clamp(
-            GetHealth(), 0.f, GetMaxHealth()));
+            GetHealth(),
+            0.f,
+            GetMaxHealth()
+        ));
+
+        // Detectar muerte
+        if (GetHealth() <= 0.f)
+        {
+            AActor* TargetActor =
+                Data.Target.GetAvatarActor();
+
+            AMULTIJUGADORCharacter* TargetCharacter =
+                Cast<AMULTIJUGADORCharacter>(TargetActor);
+
+            if (TargetCharacter &&
+                TargetCharacter->HasAuthority())
+            {
+                TargetCharacter->HandleDeath();
+            }
+        }
     }
 }
 

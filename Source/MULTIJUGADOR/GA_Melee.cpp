@@ -28,6 +28,10 @@ UGA_Melee::UGA_Melee()
     ActivationBlockedTags.AddTag(
         FGameplayTag::RequestGameplayTag(
             FName("State.Debuff.Stunned")));
+
+    ActivationBlockedTags.AddTag(
+        FGameplayTag::RequestGameplayTag(
+            FName("State.Status.Dead")));
 }
 
 void UGA_Melee::ActivateAbility(

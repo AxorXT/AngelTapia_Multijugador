@@ -22,6 +22,10 @@ UGA_Sprint::UGA_Sprint()
     ActivationBlockedTags.AddTag(
         FGameplayTag::RequestGameplayTag(
             FName("State.Debuff.Stunned")));
+
+    ActivationBlockedTags.AddTag(
+        FGameplayTag::RequestGameplayTag(
+            FName("State.Status.Dead")));
 }
 
 bool UGA_Sprint::CanActivateAbility(
